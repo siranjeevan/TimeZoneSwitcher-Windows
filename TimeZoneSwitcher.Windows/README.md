@@ -2,6 +2,13 @@
 
 Native Windows 11 desktop application built with **C# 14**, **.NET 10 LTS**, **WinUI 3**, **Windows App SDK**, **SQLite**, and **Windows Time Zone API**.
 
+## One-Line Install (Windows 11)
+Open PowerShell and run:
+```powershell
+irm https://raw.githubusercontent.com/siranjeevan/TimeZoneSwitcher-Windows/main/TimeZoneSwitcher.Windows/installer/install.ps1 | iex
+```
+This installs `TimeZone Switcher` to `%LOCALAPPDATA%\Programs\TimeZoneSwitcher`, adds a Start Menu shortcut, and registers an uninstaller in **Windows Settings → Apps** (no Admin or certificate import required).
+
 ## Features
 - **Native Windows 11 Fluent UI**: Mica & Desktop Acrylic backdrops, Light/Dark/System themes, high-DPI (`PerMonitorV2`), touch-friendly targets, and keyboard navigation.
 - **System Tray Integration**: Native `Shell_NotifyIconW` tray icon with left-click compact quick-switcher popup, right-click context menu, minimize/close-to-tray, and single-instance enforcement.

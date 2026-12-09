@@ -38,6 +38,15 @@ if (-not $makeAppx) {
 
 $msixDir = Join-Path $rootDir "artifacts\msix"
 New-Item -ItemType Directory -Force -Path $msixDir | Out-Null
+
+# Create Portable ZIP for one-line installer and direct download
+$zipPath = Join-Path $msixDir "TimeZoneSwitcher-Windows-$Platform.zip"
+Write-Host "Creating Portable ZIP at $zipPath..."
+if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+Compress-Archive -Path (Join-Path $publishDir "*") -DestinationPath $zipPath -CompressionLevel Optimal
+$zipHash = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+"$zipHash  $(Split-Path -Leaf $zipPath)" | Out-File "$zipPath.sha256" -Encoding ascii
+
 $msixPath = Join-Path $msixDir "TimeZoneSwitcher-Windows-$Platform.msix"
 
 Write-Host "Creating MSIX package at $msixPath..."

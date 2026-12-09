@@ -55,11 +55,12 @@ jobs:
           WINDOWS_SIGNING_PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
           WINDOWS_SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
 
-      - name: Upload MSIX Artifact
+      - name: Upload Release Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: TimeZoneSwitcher-Windows-${{ matrix.platform }}
           path: |
+            TimeZoneSwitcher.Windows/artifacts/msix/*.zip
             TimeZoneSwitcher.Windows/artifacts/msix/*.msix
             TimeZoneSwitcher.Windows/artifacts/msix/*.sha256
 
@@ -70,7 +71,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download All MSIX Artifacts
+      - name: Download All Artifacts
         uses: actions/download-artifact@v4
         with:
           path: release-assets
@@ -79,6 +80,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
+            release-assets/**/*.zip
             release-assets/**/*.msix
             release-assets/**/*.sha256
           generate_release_notes: true
