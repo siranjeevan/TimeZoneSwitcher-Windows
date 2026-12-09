@@ -1,0 +1,58 @@
+<Page
+    x:Class="TimeZoneSwitcher.App.Views.WorldClockPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TimeZoneSwitcher.App.Controls"
+    xmlns:vm="using:TimeZoneSwitcher.App.ViewModels"
+    NavigationCacheMode="Required">
+
+    <Grid Padding="24,16,24,24" RowSpacing="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="260" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Spacing="2">
+                <TextBlock Text="World Clock" Style="{ThemeResource TitleTextBlockStyle}" />
+                <TextBlock
+                    Text="Live synchronized clocks with automatic DST and day/night indicators"
+                    Style="{ThemeResource CaptionTextBlockStyle}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <TextBox
+                Grid.Column="1"
+                x:Name="FilterBox"
+                PlaceholderText="Filter world clocks..."
+                TextChanged="OnFilterTextChanged"
+                VerticalAlignment="Center" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="1">
+            <ItemsRepeater ItemsSource="{x:Bind FilteredClocks, Mode=OneWay}">
+                <ItemsRepeater.Layout>
+                    <UniformGridLayout
+                        MinItemWidth="250"
+                        MinRowSpacing="12"
+                        MinColumnSpacing="12"
+                        ItemsStretch="Fill" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ClockCardViewModel">
+                        <controls:ClockCardControl
+                            ViewModel="{x:Bind}"
+                            SwitchRequested="OnCardSwitchRequested"
+                            FavoriteToggled="OnCardFavoriteToggled"
+                            PinToggled="OnCardPinToggled" />
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </ScrollViewer>
+    </Grid>
+</Page>

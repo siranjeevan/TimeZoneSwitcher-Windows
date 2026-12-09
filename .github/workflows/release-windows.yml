@@ -1,0 +1,86 @@
+name: Release TimeZone Switcher (Windows Edition)
+
+on:
+  push:
+    tags:
+      - 'win-v*'
+  workflow_dispatch:
+
+jobs:
+  build-and-release:
+    runs-on: windows-2022
+    permissions:
+      contents: write
+    strategy:
+      matrix:
+        platform: [x64, ARM64]
+
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore Dependencies
+        run: |
+          dotnet restore TimeZoneSwitcher.Windows/src/TimeZoneSwitcher.Core/TimeZoneSwitcher.Core.csproj
+          dotnet restore TimeZoneSwitcher.Windows/src/TimeZoneSwitcher.Infrastructure/TimeZoneSwitcher.Infrastructure.csproj
+          dotnet restore TimeZoneSwitcher.Windows/src/TimeZoneSwitcher.ElevatedHelper/TimeZoneSwitcher.ElevatedHelper.csproj
+          dotnet restore TimeZoneSwitcher.Windows/src/TimeZoneSwitcher.App/TimeZoneSwitcher.App.csproj -p:Platform=${{ matrix.platform }}
+
+      - name: Build Release Configuration
+        run: |
+          dotnet build TimeZoneSwitcher.Windows/src/TimeZoneSwitcher.App/TimeZoneSwitcher.App.csproj -c Release -p:Platform=${{ matrix.platform }} --no-restore
+
+      - name: Run Unit and Integration Tests (x64)
+        if: matrix.platform == 'x64'
+        run: |
+          dotnet test TimeZoneSwitcher.Windows/tests/TimeZoneSwitcher.Core.Tests/TimeZoneSwitcher.Core.Tests.csproj -c Release
+          dotnet test TimeZoneSwitcher.Windows/tests/TimeZoneSwitcher.Timezone.Tests/TimeZoneSwitcher.Timezone.Tests.csproj -c Release
+          dotnet test TimeZoneSwitcher.Windows/tests/TimeZoneSwitcher.Integration.Tests/TimeZoneSwitcher.Integration.Tests.csproj -c Release
+
+      - name: Package MSIX
+        shell: pwsh
+        run: |
+          $certPath = ""
+          if ($env:WINDOWS_SIGNING_PFX_BASE64) {
+            $certPath = "$env:RUNNER_TEMP\signing.pfx"
+            [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:WINDOWS_SIGNING_PFX_BASE64))
+          }
+          ./TimeZoneSwitcher.Windows/installer/build-msix.ps1 -Platform ${{ matrix.platform }} -Configuration Release -CertificatePath $certPath -CertificatePassword "$env:WINDOWS_SIGNING_PASSWORD"
+        env:
+          WINDOWS_SIGNING_PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
+          WINDOWS_SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+
+      - name: Upload MSIX Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TimeZoneSwitcher-Windows-${{ matrix.platform }}
+          path: |
+            TimeZoneSwitcher.Windows/artifacts/msix/*.msix
+            TimeZoneSwitcher.Windows/artifacts/msix/*.sha256
+
+  publish-release:
+    needs: build-and-release
+    if: startsWith(github.ref, 'refs/tags/win-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download All MSIX Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-assets/**/*.msix
+            release-assets/**/*.sha256
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

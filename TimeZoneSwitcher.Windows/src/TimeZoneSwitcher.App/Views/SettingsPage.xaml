@@ -1,0 +1,89 @@
+<Page
+    x:Class="TimeZoneSwitcher.App.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    NavigationCacheMode="Required">
+
+    <ScrollViewer Padding="24,16,24,24">
+        <StackPanel Spacing="20" MaxWidth="760">
+            <StackPanel Spacing="2">
+                <TextBlock Text="Settings" Style="{ThemeResource TitleTextBlockStyle}" />
+                <TextBlock
+                    Text="Customize appearance, clock formatting, Windows tray behavior, and local SQLite storage"
+                    Style="{ThemeResource CaptionTextBlockStyle}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <!-- Appearance -->
+            <Border Padding="16" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Appearance" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <Grid>
+                        <TextBlock Text="Application Theme" VerticalAlignment="Center" />
+                        <ComboBox x:Name="ThemeCombo" HorizontalAlignment="Right" Width="180" SelectionChanged="OnSettingChanged">
+                            <ComboBoxItem Content="System Default" Tag="System" />
+                            <ComboBoxItem Content="Light" Tag="Light" />
+                            <ComboBoxItem Content="Dark" Tag="Dark" />
+                        </ComboBox>
+                    </Grid>
+                    <Grid>
+                        <TextBlock Text="Accent Mode" VerticalAlignment="Center" />
+                        <ComboBox x:Name="AccentCombo" HorizontalAlignment="Right" Width="180" SelectionChanged="OnSettingChanged">
+                            <ComboBoxItem Content="Windows System" Tag="System" />
+                            <ComboBoxItem Content="Cobalt Blue" Tag="#0067C0" />
+                            <ComboBoxItem Content="Emerald" Tag="#107C10" />
+                            <ComboBoxItem Content="Violet" Tag="#744DA9" />
+                        </ComboBox>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Clock -->
+            <Border Padding="16" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Clock Display" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <ToggleSwitch x:Name="Use24HourToggle" Header="Use 24-hour clock format" Toggled="OnSettingChanged" />
+                    <ToggleSwitch x:Name="ShowSecondsToggle" Header="Show seconds" Toggled="OnSettingChanged" />
+                    <ToggleSwitch x:Name="ShowDateToggle" Header="Show local date" Toggled="OnSettingChanged" />
+                    <ToggleSwitch x:Name="ShowUtcOffsetToggle" Header="Show UTC offset badge" Toggled="OnSettingChanged" />
+                </StackPanel>
+            </Border>
+
+            <!-- Behavior -->
+            <Border Padding="16" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Windows Behavior" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <ToggleSwitch x:Name="LaunchAtStartupToggle" Header="Launch at Windows startup" Toggled="OnSettingChanged" />
+                    <ToggleSwitch x:Name="MinimizeToTrayToggle" Header="Minimize to system tray" Toggled="OnSettingChanged" />
+                    <ToggleSwitch x:Name="CloseToTrayToggle" Header="Close window to system tray" Toggled="OnSettingChanged" />
+                    <ToggleSwitch x:Name="StartMinimizedToggle" Header="Start minimized in system tray" Toggled="OnSettingChanged" />
+                    <ToggleSwitch x:Name="ShowNotificationsToggle" Header="Show Windows notifications on timezone switch" Toggled="OnSettingChanged" />
+                </StackPanel>
+            </Border>
+
+            <!-- Timezone -->
+            <Border Padding="16" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Timezone Switching" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <ToggleSwitch x:Name="ConfirmSwitchToggle" Header="Confirm before switching system timezone" Toggled="OnSettingChanged" />
+                    <ToggleSwitch x:Name="ShowDstInfoToggle" Header="Show Daylight Saving Time (DST) status" Toggled="OnSettingChanged" />
+                    <ToggleSwitch x:Name="ShowIdentifiersToggle" Header="Show IANA &amp; Windows identifiers" Toggled="OnSettingChanged" />
+                </StackPanel>
+            </Border>
+
+            <!-- Storage -->
+            <Border Padding="16" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Storage &amp; Data" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button Content="Clear Recent Timezones" Click="OnClearRecentsClick" />
+                        <Button Content="Export Settings JSON" Click="OnExportSettingsClick" />
+                        <Button Content="Import Settings JSON" Click="OnImportSettingsClick" />
+                        <Button Content="Reset Preferences" Click="OnResetSettingsClick" />
+                    </StackPanel>
+                    <TextBlock x:Name="StorageStatusText" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
