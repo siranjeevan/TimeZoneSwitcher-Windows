@@ -15,7 +15,7 @@ public sealed record AppSettingsData
     public bool ShowSeconds { get; init; } = true;
     public bool ShowDate { get; init; } = true;
     public bool ShowUtcOffset { get; init; } = true;
-    public bool LaunchAtStartup { get; init; }
+    public bool LaunchAtStartup { get; init; } = true;
     public bool MinimizeToTray { get; init; } = true;
     public bool CloseToTray { get; init; } = true;
     public bool StartMinimized { get; init; }

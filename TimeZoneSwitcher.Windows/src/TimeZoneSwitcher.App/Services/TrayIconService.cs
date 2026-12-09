@@ -1,21 +1,22 @@
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
+using Microsoft.Win32;
 
 namespace TimeZoneSwitcher.App.Services;
 
 /// <summary>
-/// Native Windows Shell_NotifyIconW system tray integration with left-click popup,
-/// right-click context menu, dynamic tooltip, and zero WinForms dependency.
+/// Native Windows Shell_NotifyIconW system tray integration with theme-aware monochrome icons,
+/// left-click popup, double-click dashboard restore, TrackPopupMenuEx right-click menu, and clean disposal.
 /// </summary>
 public sealed class TrayIconService : IDisposable
 {
+    private const int WM_NULL = 0x0000;
     private const int WM_USER = 0x0400;
     private const int WM_TRAYICON = WM_USER + 42;
-    private const int WM_COMMAND = 0x0111;
     private const int WM_LBUTTONUP = 0x0202;
+    private const int WM_LBUTTONDBLCLK = 0x0203;
     private const int WM_RBUTTONUP = 0x0205;
     private const int WM_CONTEXTMENU = 0x007B;
-    private const int WM_DESTROY = 0x0002;
 
     private const uint NIM_ADD = 0x00000000;
     private const uint NIM_MODIFY = 0x00000001;
@@ -31,9 +32,11 @@ public sealed class TrayIconService : IDisposable
     private const uint LR_LOADFROMFILE = 0x00000010;
     private const uint LR_DEFAULTSIZE = 0x00000040;
 
+    private const uint TPM_RIGHTBUTTON = 0x0002;
     private const uint TPM_RIGHTALIGN = 0x0008;
     private const uint TPM_BOTTOMALIGN = 0x0020;
     private const uint TPM_RETURNCMD = 0x0100;
+
     private const uint MF_STRING = 0x00000000;
     private const uint MF_SEPARATOR = 0x00000800;
     private const uint MF_GRAYED = 0x00000001;
@@ -87,10 +90,10 @@ public sealed class TrayIconService : IDisposable
             wc.hInstance,
             IntPtr.Zero);
 
-        var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
+        var iconPath = ResolveThemeTrayIconPath();
         if (File.Exists(iconPath))
         {
-            _hIcon = LoadImageW(IntPtr.Zero, iconPath, IMAGE_ICON, 32, 32, LR_LOADFROMFILE | LR_DEFAULTSIZE);
+            _hIcon = LoadImageW(IntPtr.Zero, iconPath, IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE);
         }
 
         var nid = CreateNotifyIconData();
@@ -121,6 +124,29 @@ public sealed class TrayIconService : IDisposable
         Shell_NotifyIconW(NIM_MODIFY, ref nid);
     }
 
+    private static string ResolveThemeTrayIconPath()
+    {
+        var useLightTaskbar = false;
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", writable: false);
+            var val = key?.GetValue("SystemUsesLightTheme");
+            if (val is int intVal && intVal == 1)
+                useLightTaskbar = true;
+        }
+        catch
+        {
+            // Default to dark taskbar icon (white silhouette)
+        }
+
+        var fileName = useLightTaskbar ? "TrayIcon-Black.ico" : "TrayIcon-White.ico";
+        var candidate = Path.Combine(AppContext.BaseDirectory, "Assets", fileName);
+        if (File.Exists(candidate))
+            return candidate;
+
+        return Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
+    }
+
     private IntPtr WindowProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam)
     {
         if (msg == WM_TRAYICON)
@@ -130,17 +156,14 @@ public sealed class TrayIconService : IDisposable
             {
                 LeftClick?.Invoke(this, EventArgs.Empty);
             }
+            else if (eventCode == WM_LBUTTONDBLCLK)
+            {
+                OpenDashboardRequested?.Invoke(this, EventArgs.Empty);
+            }
             else if (eventCode is WM_RBUTTONUP or WM_CONTEXTMENU)
             {
                 ShowContextMenu();
             }
-            return IntPtr.Zero;
-        }
-
-        if (msg == WM_COMMAND)
-        {
-            var cmdId = wParam.ToInt32() & 0xFFFF;
-            HandleMenuCommand(cmdId);
             return IntPtr.Zero;
         }
 
@@ -164,7 +187,17 @@ public sealed class TrayIconService : IDisposable
 
             GetCursorPos(out var pt);
             SetForegroundWindow(_hwnd);
-            var selected = TrackPopupMenu(hMenu, TPM_RIGHTALIGN | TPM_BOTTOMALIGN | TPM_RETURNCMD, pt.X, pt.Y, 0, _hwnd, IntPtr.Zero);
+
+            var selected = TrackPopupMenuEx(
+                hMenu,
+                TPM_RIGHTALIGN | TPM_BOTTOMALIGN | TPM_RETURNCMD | TPM_RIGHTBUTTON,
+                pt.X,
+                pt.Y,
+                _hwnd,
+                IntPtr.Zero);
+
+            PostMessageW(_hwnd, WM_NULL, IntPtr.Zero, IntPtr.Zero);
+
             if (selected != 0)
             {
                 HandleMenuCommand((int)selected);
@@ -302,7 +335,11 @@ public sealed class TrayIconService : IDisposable
     private static extern bool AppendMenuW(IntPtr hMenu, uint uFlags, uint uIDNewItem, string? lpNewItem);
 
     [DllImport("user32.dll")]
-    private static extern uint TrackPopupMenu(IntPtr hMenu, uint uFlags, int x, int y, int nReserved, IntPtr hWnd, IntPtr prcRect);
+    private static extern uint TrackPopupMenuEx(IntPtr hMenu, uint fuFlags, int x, int y, IntPtr hwnd, IntPtr lptpm);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PostMessageW(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

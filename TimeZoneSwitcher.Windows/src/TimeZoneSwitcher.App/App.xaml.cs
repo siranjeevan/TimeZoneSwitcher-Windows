@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
@@ -11,6 +12,7 @@ using TimeZoneSwitcher.Infrastructure.Database;
 using TimeZoneSwitcher.Infrastructure.Notifications;
 using TimeZoneSwitcher.Infrastructure.Repositories;
 using TimeZoneSwitcher.Infrastructure.Windows;
+using WinRT.Interop;
 
 namespace TimeZoneSwitcher.App;
 
@@ -20,13 +22,29 @@ public partial class App : Application
     private static SingleInstanceService? _singleInstance;
     private static TrayPopupWindow? _trayPopup;
     private static DispatcherQueue? _uiQueue;
+    private static int _cleanedUp;
 
     public static MainWindow? MainWindowInstance { get; private set; }
 
     public App()
     {
+        UnhandledException += (_, e) =>
+        {
+            LogCrash($"UnhandledException: {e.Exception}");
+        };
         InitializeComponent();
         ConfigureServices();
+    }
+
+    private static void LogCrash(string text)
+    {
+        try
+        {
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TimeZoneSwitcher");
+            Directory.CreateDirectory(dir);
+            File.AppendAllText(Path.Combine(dir, "startup.log"), $"[{DateTimeOffset.Now:O}] {text}{Environment.NewLine}");
+        }
+        catch { }
     }
 
     public static T GetRequiredService<T>() where T : notnull =>
@@ -68,38 +86,46 @@ public partial class App : Application
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
-        _singleInstance = new SingleInstanceService();
-        if (!_singleInstance.TryAcquirePrimary())
+        try
         {
-            Exit();
-            return;
+            _singleInstance = new SingleInstanceService();
+            if (!_singleInstance.TryAcquirePrimary())
+            {
+                Exit();
+                return;
+            }
+
+            _uiQueue = DispatcherQueue.GetForCurrentThread();
+
+            var migrator = GetRequiredService<DatabaseMigrator>();
+            await migrator.InitializeAsync();
+
+            var state = GetRequiredService<AppStateService>();
+            await state.InitializeAsync(_uiQueue);
+
+            var tray = GetRequiredService<TrayIconService>();
+            tray.Initialize();
+            tray.LeftClick += (_, _) => _uiQueue.TryEnqueue(ToggleTrayPopup);
+            tray.OpenDashboardRequested += (_, _) => _uiQueue.TryEnqueue(ShowMainWindow);
+            tray.ExitRequested += (_, _) => _uiQueue.TryEnqueue(ExitApplication);
+
+            _singleInstance.ActivateRequested += (_, _) => _uiQueue.TryEnqueue(ShowMainWindow);
+
+            MainWindowInstance = new MainWindow();
+            _trayPopup = new TrayPopupWindow();
+
+            var startMinimized = Environment.GetCommandLineArgs().Contains("--minimized", StringComparer.OrdinalIgnoreCase)
+                                 || state.Settings.StartMinimized;
+
+            if (!startMinimized)
+            {
+                MainWindowInstance.Activate();
+            }
         }
-
-        _uiQueue = DispatcherQueue.GetForCurrentThread();
-
-        var migrator = GetRequiredService<DatabaseMigrator>();
-        await migrator.InitializeAsync();
-
-        var state = GetRequiredService<AppStateService>();
-        await state.InitializeAsync(_uiQueue);
-
-        var tray = GetRequiredService<TrayIconService>();
-        tray.Initialize();
-        tray.LeftClick += (_, _) => _uiQueue.TryEnqueue(ToggleTrayPopup);
-        tray.OpenDashboardRequested += (_, _) => _uiQueue.TryEnqueue(ShowMainWindow);
-        tray.ExitRequested += (_, _) => _uiQueue.TryEnqueue(ExitApplication);
-
-        _singleInstance.ActivateRequested += (_, _) => _uiQueue.TryEnqueue(ShowMainWindow);
-
-        MainWindowInstance = new MainWindow();
-        _trayPopup = new TrayPopupWindow();
-
-        var startMinimized = Environment.GetCommandLineArgs().Contains("--minimized", StringComparer.OrdinalIgnoreCase)
-                             || state.Settings.StartMinimized;
-
-        if (!startMinimized)
+        catch (Exception ex)
         {
-            MainWindowInstance.Activate();
+            LogCrash($"OnLaunched exception: {ex}");
+            throw;
         }
     }
 
@@ -110,6 +136,7 @@ public partial class App : Application
 
         MainWindowInstance.AppWindow.Show(true);
         MainWindowInstance.Activate();
+        SetForegroundWindow(WindowNative.GetWindowHandle(MainWindowInstance));
     }
 
     private static void ToggleTrayPopup()
@@ -119,17 +146,25 @@ public partial class App : Application
 
     public static void ExitApplication()
     {
-        GetRequiredService<TrayIconService>().Dispose();
-        GetRequiredService<ClockTickerService>().Dispose();
-        _singleInstance?.Dispose();
+        if (Interlocked.Exchange(ref _cleanedUp, 1) != 0)
+            return;
+
+        try { GetRequiredService<ClockTickerService>().Dispose(); } catch { }
+        try { GetRequiredService<TrayIconService>().Dispose(); } catch { }
+        try { _singleInstance?.Dispose(); } catch { }
 
         if (MainWindowInstance is not null)
         {
             MainWindowInstance.AllowForceClose = true;
-            MainWindowInstance.Close();
+            try { MainWindowInstance.Close(); } catch { }
         }
 
-        _trayPopup?.Close();
+        try { _trayPopup?.Close(); } catch { }
         Current.Exit();
+        Environment.Exit(0);
     }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
 }

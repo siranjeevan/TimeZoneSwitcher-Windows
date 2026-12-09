@@ -13,20 +13,21 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Current System Timezone Compact Header -->
+        <!-- Current System Timezone Compact Header (2-column Grid: * + Auto) -->
         <Border Grid.Row="0" Padding="12" CornerRadius="10" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-            <Grid ColumnSpacing="10">
+            <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{x:Bind State.CurrentSystemTimeZone.CountryFlag, Mode=OneWay, FallbackValue='🌐'}" FontSize="22" VerticalAlignment="Center" />
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{x:Bind State.CurrentSystemTimeZone.City, Mode=OneWay, FallbackValue='Loading...'}" Style="{ThemeResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                    <TextBlock Text="{x:Bind State.CurrentSystemTimeZone.FormattedCurrentUtcOffset, Mode=OneWay, FallbackValue=''}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" MinWidth="160" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind State.CurrentSystemTimeZone.CountryFlag, Mode=OneWay, FallbackValue='🌐'}" FontSize="22" VerticalAlignment="Center" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{x:Bind State.CurrentSystemTimeZone.City, Mode=OneWay, FallbackValue='Loading...'}" Style="{ThemeResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                        <TextBlock Text="{x:Bind State.CurrentSystemTimeZone.FormattedCurrentUtcOffset, Mode=OneWay, FallbackValue=''}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
                 </StackPanel>
-                <TextBlock Grid.Column="2" Text="{x:Bind State.CurrentSystemTime, Mode=OneWay}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{x:Bind State.CurrentSystemTime, Mode=OneWay}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
             </Grid>
         </Border>
 
@@ -37,10 +38,11 @@
             PlaceholderText="Quick switch (type city, PST, India, UTC+5:30)..."
             TextChanged="OnQuickSearchChanged" />
 
-        <!-- Quick Switch List -->
+        <!-- Quick Switch List (right padding prevents scrollbar overlap) -->
         <ListView
             Grid.Row="2"
             x:Name="QuickList"
+            Padding="0,0,12,0"
             SelectionMode="None">
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="vm:ClockCardViewModel">

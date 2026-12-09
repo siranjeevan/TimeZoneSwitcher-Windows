@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -8,6 +9,7 @@ using TimeZoneSwitcher.App.ViewModels;
 using TimeZoneSwitcher.Core.Interfaces;
 using TimeZoneSwitcher.Core.Models;
 using Windows.Graphics;
+using WinRT.Interop;
 
 namespace TimeZoneSwitcher.App.Views;
 
@@ -35,7 +37,10 @@ public sealed partial class MainWindow : Window
         if (File.Exists(iconPath))
             AppWindow.SetIcon(iconPath);
 
-        AppWindow.Resize(new SizeInt32(1080, 720));
+        var hwnd = WindowNative.GetWindowHandle(this);
+        var dpi = GetDpiForWindow(hwnd);
+        var scale = dpi > 0 ? dpi / 96.0 : 1.0;
+        AppWindow.Resize(new SizeInt32((int)(1080 * scale), (int)(720 * scale)));
         AppWindow.Closing += OnAppWindowClosing;
         AppWindow.Changed += OnAppWindowChanged;
 
@@ -151,4 +156,7 @@ public sealed partial class MainWindow : Window
             AppWindow.Hide();
         }
     }
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(IntPtr hwnd);
 }

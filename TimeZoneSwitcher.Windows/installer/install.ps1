@@ -42,8 +42,13 @@ $sc.WorkingDirectory = $installDir
 if (Test-Path $iconPath) { $sc.IconLocation = $iconPath }
 $sc.Save()
 
+# Enable auto-start at Windows login by default (--minimized)
+$runPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+if (-not (Test-Path $runPath)) { New-Item -Path $runPath -Force | Out-Null }
+Set-ItemProperty -Path $runPath -Name "TimeZoneSwitcher" -Value "`"$exePath`" --minimized"
+
 # Register in Windows Settings -> Apps (Current User, no Admin required)
-$uninstallCmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command `"Get-Process -Name 'TimeZoneSwitcher.App' -ErrorAction SilentlyContinue | Stop-Process -Force; Remove-Item '$installDir' -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item '$startMenuLnk' -Force -ErrorAction SilentlyContinue; Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TimeZoneSwitcher' -Force -ErrorAction SilentlyContinue`""
+$uninstallCmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command `"Get-Process -Name 'TimeZoneSwitcher.App' -ErrorAction SilentlyContinue | Stop-Process -Force; Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'TimeZoneSwitcher' -ErrorAction SilentlyContinue; Remove-Item '$installDir' -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item '$startMenuLnk' -Force -ErrorAction SilentlyContinue; Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TimeZoneSwitcher' -Force -ErrorAction SilentlyContinue`""
 $regPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TimeZoneSwitcher"
 New-Item -Path $regPath -Force | Out-Null
 Set-ItemProperty -Path $regPath -Name "DisplayName" -Value "TimeZone Switcher"

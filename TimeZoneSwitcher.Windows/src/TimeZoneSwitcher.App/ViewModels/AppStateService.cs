@@ -73,6 +73,10 @@ public sealed partial class AppStateService : ObservableObject
         _uiQueue = uiQueue;
         Settings = await _settingsRepo.GetSettingsAsync();
         _themeService.ApplyTheme(Settings.Theme);
+        if (Settings.LaunchAtStartup)
+        {
+            await _startupService.SetStartupEnabledAsync(true);
+        }
         HasDirectPrivilege = _systemTz.HasDirectTimeZonePrivilege();
 
         RefreshCurrentSystemTimeZone();
